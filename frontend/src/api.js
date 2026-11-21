@@ -2,9 +2,18 @@
 
 const CHAVE_TOKEN = "cine.token";
 
+// O login fica guardado só enquanto o navegador estiver aberto (sessionStorage).
+// Fechou o navegador, a sessão acaba: na próxima vez, o sistema abre na apresentação e no Entrar.
+// (Antes ficava no localStorage e o usuário continuava logado para sempre naquele computador.)
+try {
+  localStorage.removeItem(CHAVE_TOKEN); // limpa o login antigo que ficou guardado
+} catch {
+  /* navegador sem armazenamento */
+}
+
 export function lerToken() {
   try {
-    return localStorage.getItem(CHAVE_TOKEN);
+    return sessionStorage.getItem(CHAVE_TOKEN);
   } catch {
     return null;
   }
@@ -12,10 +21,10 @@ export function lerToken() {
 
 export function guardarToken(token) {
   try {
-    if (token) localStorage.setItem(CHAVE_TOKEN, token);
-    else localStorage.removeItem(CHAVE_TOKEN);
+    if (token) sessionStorage.setItem(CHAVE_TOKEN, token);
+    else sessionStorage.removeItem(CHAVE_TOKEN);
   } catch {
-    /* navegador sem armazenamento: o login dura só esta aba */
+    /* navegador sem armazenamento: o login dura só enquanto a página estiver aberta */
   }
 }
 

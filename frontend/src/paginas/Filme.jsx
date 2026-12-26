@@ -4,6 +4,10 @@ import { motion } from "motion/react";
 import { api } from "../api.js";
 import { sequencia, surgir } from "../animacoes.js";
 import { useSessao } from "../contextos/Sessao.jsx";
+import { LinkDoFilme } from "./SessaoGratis.jsx";
+import { acharPlataforma } from "../sessao/plataformas.js";
+import { useCatalogo } from "../sessao/catalogo.js";
+import { versaoGratis } from "../sessao/filmes.js";
 import { ErroDaApi, Pagina, formatarData, useDados } from "../componentes/Basicos.jsx";
 import { BotaoAviso, Contagem, Nota, Poster } from "../componentes/Filmes.jsx";
 import { JanelaTrailer } from "../componentes/Trailer.jsx";
@@ -15,9 +19,10 @@ export default function Filme() {
   const navegar = useNavigate();
   const [busca, setBusca] = useSearchParams();
   const { t, prefs } = useSessao();
-  const { dados: filme, erro, carregando } = useDados(() => api(`/filmes/${id}`), [id, prefs.idioma]);
+  const { dados: filme, erro, carregando, recarregar } = useDados(() => api(`/filmes/${id}`), [id, prefs.idioma]);
   const { dados: video } = useDados(() => api(`/filmes/${id}/trailer`), [id, prefs.idioma]);
   const [avisos, mudarAviso] = useMeusAvisos();
+  const { filmes: gratuitos } = useCatalogo();
   const [trailerAberto, setTrailerAberto] = useState(busca.get("trailer") === "1");
 
   const fecharTrailer = () => {
@@ -25,9 +30,10 @@ export default function Filme() {
     if (busca.has("trailer")) setBusca({}, { replace: true });
   };
 
-  if (erro) return <Pagina><ErroDaApi erro={erro} /></Pagina>;
+  if (erro) return <Pagina><ErroDaApi erro={erro} aoTentar={recarregar} /></Pagina>;
   if (carregando || !filme) return <Pagina><div className="esqueleto esqueleto-detalhe" aria-label={t("carregando")} /></Pagina>;
 
+  const gratis = versaoGratis(gratuitos, filme);
   return (
     <Pagina titulo={filme.titulo} className="larga">
       <div className="detalhe">
@@ -79,8 +85,9 @@ export default function Filme() {
               </motion.div>
 
               <motion.div variants={surgir} className="acoes">
+                {gratis && <LinkDoFilme filme={gratis} className="botao">▶ {t("sg.assistirEm", { plataforma: acharPlataforma(gratis.plataforma).nome })}</LinkDoFilme>}
                 <motion.button
-                  className="botao"
+                  className={`botao ${gratis ? "secundario" : ""}`}
                   disabled={!video?.disponivel}
                   onClick={() => setTrailerAberto(true)}
                   whileHover={video?.disponivel ? { scale: 1.05 } : undefined}

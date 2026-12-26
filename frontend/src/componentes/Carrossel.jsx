@@ -23,7 +23,7 @@ const deslizar = {
 
 export function CarrosselPopulares() {
   const { t, prefs } = useSessao();
-  const { dados } = useDados(() => api("/filmes?lista=POPULARES"), [prefs.idioma]);
+  const { dados, erro } = useDados(() => api("/filmes?lista=POPULARES"), [prefs.idioma]);
   const sistemaReduz = useReducedMotion();
   const semMovimento = prefs.reduzir_animacoes || sistemaReduz;
 
@@ -53,6 +53,7 @@ export function CarrosselPopulares() {
   const { scrollY } = useScroll();
   const deslocamento = useTransform(scrollY, [0, 500], [0, 110]);
 
+  if (erro) return null; // sem o carrossel, a lista logo abaixo continua funcionando
   if (!atual) return <section className="carrossel carregando" aria-busy="true" />;
 
   const proximos = Array.from({ length: Math.min(4, total - 1) }, (_, k) => filmes[(posicao + k + 1) % total]);

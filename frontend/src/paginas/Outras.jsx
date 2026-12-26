@@ -4,19 +4,20 @@ import { api } from "../api.js";
 import { MOLA, sequencia, surgir } from "../animacoes.js";
 import { useSessao } from "../contextos/Sessao.jsx";
 import { TEXTOS } from "../i18n/textos.js";
-import { ErroDaApi, Mensagem, Pagina, Segmentado, formatarData, useDados, useToast } from "../componentes/Basicos.jsx";
+import { MeusDados } from "../componentes/MeusDados.jsx";
+import { ErroDaApi, Mensagem, mensagemDe, Pagina, Segmentado, formatarData, useDados, useToast } from "../componentes/Basicos.jsx";
 
 // ------------------------------------------------------------ Preferências
 
 export function Preferencias() {
-  const { t, prefs, mudarPrefs, usuario } = useSessao();
+  const { t, prefs, mudarPrefs, usuario, temaAuto, definirTemaAuto } = useSessao();
   const toast = useToast();
   const mudar = async (m) => {
     try {
       await mudarPrefs(m);
       toast(TEXTOS[m.idioma || prefs.idioma]["pref.salvo"]); // já no idioma novo
     } catch (e) {
-      toast(e.message);
+      toast(mensagemDe(e, t));
     }
   };
   return (
@@ -34,18 +35,31 @@ export function Preferencias() {
               <motion.button
                 key={tema}
                 type="button"
-                className={`amostra amostra-${tema} ${prefs.tema === tema ? "ativo" : ""}`}
-                aria-pressed={prefs.tema === tema}
+                className={`amostra amostra-${tema} ${!temaAuto && prefs.tema === tema ? "ativo" : ""}`}
+                aria-pressed={!temaAuto && prefs.tema === tema}
                 onClick={() => mudar({ tema })}
                 whileHover={{ y: -4 }}
                 whileTap={{ scale: 0.96 }}
               >
                 <span className="amostra-tela" aria-hidden="true"><i /><i /><i /></span>
                 {t(`pref.${tema}`)}
-                {prefs.tema === tema && <motion.span layoutId="check-tema" className="check" transition={MOLA}>✓</motion.span>}
+                {!temaAuto && prefs.tema === tema && <motion.span layoutId="check-tema" className="check" transition={MOLA}>✓</motion.span>}
               </motion.button>
             ))}
+            <motion.button
+              type="button"
+              className={`amostra amostra-AUTOMATICO ${temaAuto ? "ativo" : ""}`}
+              aria-pressed={temaAuto}
+              onClick={() => { definirTemaAuto(true); toast(t("pref.salvo")); }}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.96 }}
+            >
+              <span className="amostra-tela" aria-hidden="true"><i /><i /><i /></span>
+              {t("pref.AUTOMATICO")}
+              {temaAuto && <motion.span layoutId="check-tema" className="check" transition={MOLA}>✓</motion.span>}
+            </motion.button>
           </div>
+          <p className="dica-pref">{t("pref.automaticoDica")}</p>
         </motion.section>
 
         <motion.section variants={surgir} className="bloco-pref">
@@ -89,6 +103,11 @@ export function Preferencias() {
             </span>
           </label>
         </motion.section>
+
+        <motion.section variants={surgir} className="bloco-pref">
+          <h2>{t("backup.titulo")}</h2>
+          <MeusDados />
+        </motion.section>
       </motion.div>
     </Pagina>
   );
@@ -98,21 +117,36 @@ export function Preferencias() {
 
 export function MeusAvisos() {
   const { t, usuario, carregandoUsuario, prefs } = useSessao();
+  const toast = useToast();
   const { dados, erro, recarregar } = useDados(() => (usuario ? api("/avisos") : Promise.resolve([])), [usuario]);
   if (!carregandoUsuario && !usuario) return <Navigate to="/entrar" state={{ voltar: "/avisos" }} replace />;
 
-  const cancelar = async (filmeId) => {
-    await api(`/avisos/${filmeId}`, { metodo: "DELETE" });
-    recarregar();
+  // Recuperabilidade: cancelou sem querer? O aviso na tela tem "Desfazer".
+  const cancelar = async (aviso) => {
+    try {
+      await api(`/avisos/${aviso.filme_id}`, { metodo: "DELETE" });
+      recarregar();
+      const desfazer = async () => {
+        try {
+          await api("/avisos", { metodo: "POST", corpo: { filme_id: aviso.filme_id } });
+          recarregar();
+        } catch (e) {
+          toast(mensagemDe(e, t));
+        }
+      };
+      toast(t("aviso.cancelado", { titulo: aviso.filme_titulo }), aviso.dias_para_estreia > 0 ? { rotulo: t("aviso.desfazer"), aoClicar: desfazer } : undefined);
+    } catch (e) {
+      toast(mensagemDe(e, t));
+    }
   };
 
   return (
     <Pagina titulo={t("avisos.titulo")} className="media">
       <h1>{t("avisos.titulo")}</h1>
-      <ErroDaApi erro={erro} />
+      <ErroDaApi erro={erro} aoTentar={recarregar} />
       {dados?.length === 0 && (
         <Mensagem tipo="info">
-          {t("avisos.vazio")} <Link to="/lancamentos">{t("menu.lancamentos")} →</Link>
+          {t("avisos.vazio")} <Link className="link-botao" to="/lancamentos">{t("menu.lancamentos")} →</Link>
         </Mensagem>
       )}
       <motion.ul className="lista-avisos" variants={sequencia} initial="inicial" animate="visivel">
@@ -137,7 +171,7 @@ export function MeusAvisos() {
                 </span>
               </div>
               {!a.enviado && (
-                <button className="botao fantasma pequeno" onClick={() => cancelar(a.filme_id)}>{t("aviso.cancelar")}</button>
+                <button className="botao fantasma pequeno" onClick={() => cancelar(a)}>{t("aviso.cancelar")}</button>
               )}
             </motion.li>
           ))}
@@ -157,7 +191,7 @@ export function ComoFunciona() {
   return (
     <Pagina titulo={t("como.titulo")}>
       <h1>{t("como.titulo")}</h1>
-      <p className="sub">{t("como.sub")}</p>
+      <p className="sub">{t("como.sub")} <Link className="link-botao" to="/qualidade">{t("qualidade.titulo")} →</Link></p>
       <ErroDaApi erro={erro} />
       {dados && (
         <div className="arquitetura">

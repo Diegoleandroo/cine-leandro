@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { pagina } from "../animacoes.js";
+import { useReconexoes } from "../conexao.js";
 import { useSessao } from "../contextos/Sessao.jsx";
 
 // ------------------------------------------------------------ Página com transição
@@ -20,6 +21,7 @@ export function Pagina({ children, className = "", titulo }) {
 
 export function useDados(carregar, deps) {
   const [estado, setEstado] = useState({ dados: null, erro: null, carregando: true });
+  const reconexoes = useReconexoes(); // o servidor voltou: busca de novo sozinho
   const recarregar = useCallback(() => {
     let vivo = true;
     setEstado((e) => ({ ...e, carregando: true, erro: null }));
@@ -28,7 +30,7 @@ export function useDados(carregar, deps) {
       .catch((erro) => vivo && setEstado({ dados: null, erro, carregando: false }));
     return () => (vivo = false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...deps, reconexoes]);
   useEffect(recarregar, [recarregar]);
   return { ...estado, recarregar };
 }
@@ -49,10 +51,22 @@ export function Mensagem({ tipo = "erro", children }) {
   );
 }
 
-export function ErroDaApi({ erro }) {
+// O texto certo para cada erro, no idioma da pessoa quando o erro é nosso.
+export function mensagemDe(e, t) {
+  if (e.codigo === "rede") return t("erro.rede");
+  if (e.codigo === "muitas_tentativas") return t("erro.muitasTentativas");
+  return e.message;
+}
+
+export function ErroDaApi({ erro, aoTentar }) {
   const { t } = useSessao();
   if (!erro) return null;
-  return <Mensagem>{erro.codigo === "rede" ? t("erro.rede") : erro.message}</Mensagem>;
+  return (
+    <Mensagem>
+      {mensagemDe(erro, t)}
+      {aoTentar && <button type="button" className="botao-texto" onClick={aoTentar}>{t("tentarDeNovo")}</button>}
+    </Mensagem>
+  );
 }
 
 // ------------------------------------------------------------ Toasts (avisos rápidos)
@@ -61,11 +75,13 @@ const ToastCtx = createContext(() => {});
 
 export function ToastProvider({ children }) {
   const [itens, setItens] = useState([]);
-  const mostrar = useCallback((texto) => {
+  const fechar = useCallback((id) => setItens((l) => l.filter((i) => i.id !== id)), []);
+  // acao (opcional): { rotulo, aoClicar }, por exemplo "Desfazer". Fica mais tempo na tela.
+  const mostrar = useCallback((texto, acao) => {
     const id = Math.random().toString(36).slice(2);
-    setItens((l) => [...l, { id, texto }]);
-    setTimeout(() => setItens((l) => l.filter((i) => i.id !== id)), 3800);
-  }, []);
+    setItens((l) => [...l, { id, texto, acao }]);
+    setTimeout(() => fechar(id), acao ? 9000 : 3800);
+  }, [fechar]);
   return (
     <ToastCtx.Provider value={mostrar}>
       {children}
@@ -81,6 +97,9 @@ export function ToastProvider({ children }) {
               exit={{ opacity: 0, x: 60, transition: { duration: 0.2 } }}
             >
               {i.texto}
+              {i.acao && (
+                <button type="button" onClick={() => { fechar(i.id); i.acao.aoClicar(); }}>{i.acao.rotulo}</button>
+              )}
             </motion.div>
           ))}
         </AnimatePresence>

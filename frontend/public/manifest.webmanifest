@@ -1,0 +1,12 @@
+{
+  "name": "Cine Leandro",
+  "short_name": "Cine Leandro",
+  "description": "Filmes, lançamentos, trailers e avisos de estreia.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0c0c0c",
+  "theme_color": "#0c0c0c",
+  "icons": [{ "src": "/icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

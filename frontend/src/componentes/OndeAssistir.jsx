@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { api } from "../api.js";
 import { MOLA } from "../animacoes.js";
 import { useSessao } from "../contextos/Sessao.jsx";
-import { useDados } from "./Basicos.jsx";
+import { ErroDaApi, useDados } from "./Basicos.jsx";
 
 const grupoAnim = { inicial: {}, visivel: { transition: { staggerChildren: 0.06 } } };
 const logoAnim = {
@@ -15,13 +15,15 @@ const logoAnim = {
 
 export function OndeAssistir({ filmeId }) {
   const { t } = useSessao();
-  const { dados, carregando } = useDados(() => api(`/filmes/${filmeId}/onde-assistir?regiao=BR`), [filmeId]);
+  const { dados, erro, carregando, recarregar } = useDados(() => api(`/filmes/${filmeId}/onde-assistir?regiao=BR`), [filmeId]);
 
   return (
     <section className="onde-assistir" aria-labelledby="titulo-onde">
       <h2 id="titulo-onde" className="titulo-pequeno">{t("onde.titulo")}</h2>
 
       {carregando && <div className="esqueleto esqueleto-linha" style={{ width: 240, height: 48 }} />}
+
+      <ErroDaApi erro={erro} aoTentar={recarregar} />
 
       {dados && !dados.disponivel && <p className="onde-vazio">{t("onde.vazio")}</p>}
 
@@ -49,11 +51,11 @@ export function OndeAssistir({ filmeId }) {
           ))}
           <p className="onde-fonte">
             {t("onde.fonte")}{" "}
-            <a href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer">JustWatch</a>
+            <a className="link" href="https://www.justwatch.com" target="_blank" rel="noopener noreferrer">JustWatch</a>
             {dados.link && (
               <>
-                {" · "}
-                <a href={dados.link} target="_blank" rel="noopener noreferrer">{t("onde.todas")} ↗</a>
+                {" "}
+                <a className="link-botao" href={dados.link} target="_blank" rel="noopener noreferrer">{t("onde.todas")} ↗</a>
               </>
             )}
           </p>

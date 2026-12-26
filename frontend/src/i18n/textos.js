@@ -1,6 +1,9 @@
 // Textos da interface em português, inglês e espanhol.
 // Os títulos e sinopses dos filmes vêm traduzidos do próprio TMDB.
 
+import { qualidade } from "./qualidade.js";
+import { sessaoGratis } from "./sessao.js";
+
 const pt = {
   "acesso.emBreve": "Em breve nos cinemas",
   "apresentacao.slogan": "Filmes, trailers e onde assistir. Tudo num só lugar.",
@@ -355,6 +358,11 @@ const es = {
   "rodape.local": "Sin clave de TMDB: mostrando clásicos del catálogo local (sin pósteres ni tráileres).",
 };
 
-export const TEXTOS = { PT: pt, EN: en, ES: es };
+// Os textos do modelo de qualidade e da Sessão Grátis ficam em arquivos próprios (são muitos).
+export const TEXTOS = {
+  PT: { ...pt, ...qualidade.PT, ...sessaoGratis.PT },
+  EN: { ...en, ...qualidade.EN, ...sessaoGratis.EN },
+  ES: { ...es, ...qualidade.ES, ...sessaoGratis.ES },
+};
 export const LINGUA_HTML = { PT: "pt-BR", EN: "en", ES: "es" };
 export const LOCALE = { PT: "pt-BR", EN: "en-US", ES: "es-ES" };

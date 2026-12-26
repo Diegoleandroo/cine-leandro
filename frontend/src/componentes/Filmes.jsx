@@ -4,7 +4,10 @@ import { motion } from "motion/react";
 import { api } from "../api.js";
 import { grade, itemDaGrade, MOLA } from "../animacoes.js";
 import { useSessao } from "../contextos/Sessao.jsx";
-import { useToast } from "./Basicos.jsx";
+import { useCatalogo } from "../sessao/catalogo.js";
+import { versaoGratis } from "../sessao/filmes.js";
+import { acharPlataforma } from "../sessao/plataformas.js";
+import { mensagemDe, useToast } from "./Basicos.jsx";
 
 // ------------------------------------------------------------ Pôster (imagem ou tipográfico)
 
@@ -58,6 +61,8 @@ export function Contagem({ dias }) {
 // ------------------------------------------------------------ Cartaz na grade
 
 export function CartazFilme({ filme, mostrarAviso = false, avisoAtivo, aoMudarAviso }) {
+  const { t } = useSessao();
+  const gratis = versaoGratis(useCatalogo().filmes, filme);
   return (
     <motion.li className="cartaz" variants={itemDaGrade} whileHover={{ y: -8 }} transition={MOLA}>
       <Link to={`/filme/${filme.id}`} className="cartaz-link">
@@ -67,6 +72,7 @@ export function CartazFilme({ filme, mostrarAviso = false, avisoAtivo, aoMudarAv
           <div className="cartaz-selos">
             <Nota valor={filme.nota} />
           </div>
+          {gratis && <span className="selo-gratis">▶ {t("sg.gratisEm", { plataforma: acharPlataforma(gratis.plataforma).nome })}</span>}
           {!filme.ja_lancado && <Contagem dias={filme.dias_para_estreia} />}
         </div>
         <h3 className="cartaz-titulo">{filme.titulo}</h3>
@@ -138,7 +144,7 @@ export function BotaoAviso({ filme, ativo, aoMudar, compacto = false }) {
         toast(t("aviso.ok", { titulo: filme.titulo }));
       }
     } catch (e) {
-      toast(e.message);
+      toast(mensagemDe(e, t));
     } finally {
       setOcupado(false);
     }

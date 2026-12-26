@@ -1,12 +1,14 @@
 import { Link, NavLink, useNavigate } from "react-router";
 import { motion } from "motion/react";
 import { useSessao } from "../contextos/Sessao.jsx";
+import { IndicadorConexao } from "./Conexao.jsx";
 import { useDados } from "./Basicos.jsx";
 import { api } from "../api.js";
 
 const LINKS = [
   { para: "/", chave: "menu.inicio" },
   { para: "/lancamentos", chave: "menu.lancamentos" },
+  { para: "/sessao", chave: "menu.sessao" },
   { para: "/avisos", chave: "menu.avisos" },
   { para: "/preferencias", chave: "menu.preferencias" },
   { para: "/como-funciona", chave: "menu.como" },
@@ -17,8 +19,8 @@ const ICONE_TEMA = { ESCURO: "🌙", CLARO: "☀️", ALTO_CONTRASTE: "◐" };
 
 // Antes do login: idioma e tema continuam ao alcance (ficam salvos no navegador).
 function AjustesRapidos() {
-  const { prefs, mudarPrefs, t } = useSessao();
-  const proximoTema = TEMAS[(TEMAS.indexOf(prefs.tema) + 1) % TEMAS.length];
+  const { prefs, tema, mudarPrefs, t } = useSessao();
+  const proximoTema = TEMAS[(TEMAS.indexOf(tema) + 1) % TEMAS.length];
   return (
     <div className="ajustes-rapidos">
       <label className="sr-only" htmlFor="idioma-rapido">{t("pref.idioma")}</label>
@@ -31,10 +33,10 @@ function AjustesRapidos() {
         type="button"
         className="botao fantasma pequeno"
         onClick={() => mudarPrefs({ tema: proximoTema })}
-        aria-label={`${t("pref.tema")}: ${t(`pref.${prefs.tema}`)}`}
+        aria-label={`${t("pref.tema")}: ${t(`pref.${tema}`)}`}
         whileTap={{ rotate: 180 }}
       >
-        {ICONE_TEMA[prefs.tema]}
+        {ICONE_TEMA[tema]}
       </motion.button>
     </div>
   );
@@ -69,8 +71,8 @@ export function Topo() {
               <span className="ola">{t("menu.ola", { nome: usuario.primeiro_nome })}</span>
               <button
                 className="botao fantasma pequeno"
-                onClick={async () => {
-                  await sair();
+                onClick={() => {
+                  sair();
                   navegar("/entrar", { replace: true });
                 }}
               >
@@ -91,6 +93,7 @@ export function Rodape() {
   const { dados } = useDados(() => api("/sistema"), []);
   return (
     <footer className="rodape">
+      <IndicadorConexao />
       <p>{dados && !dados.tem_tmdb ? t("rodape.local") : t("rodape.tmdb")}</p>
       <p className="rodape-pilha">React · Motion · Django · PostgreSQL · AWS</p>
     </footer>

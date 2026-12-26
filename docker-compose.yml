@@ -50,9 +50,25 @@ services:
       # "127.0.0.1:" = só este computador abre o site. Sem isso, qualquer pessoa
       # no mesmo Wi-Fi conseguiria acessar pelo seu IP.
       - "127.0.0.1:8080:80"
+    volumes:
+      - catalogo:/usr/share/nginx/catalogo:ro
     depends_on:
       backend:
         condition: service_healthy
 
+  # Busca os filmes novos da Sessão Grátis a cada 6 horas e entrega ao frontend.
+  # Se ele parar, o site continua funcionando com a última lista.
+  atualizador:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.atualizador
+    restart: unless-stopped
+    env_file:
+      - path: ./backend/.env  # TMDB_TOKEN e, se houver, YOUTUBE_API_KEY
+        required: false
+    volumes:
+      - catalogo:/dados
+
 volumes:
   dados-postgres:
+  catalogo:

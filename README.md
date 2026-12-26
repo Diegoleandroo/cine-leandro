@@ -129,6 +129,17 @@ e trailer. **Nenhum caso de uso muda.** Se o TMDB cair, o catálogo local assume
 > Os dados de "Onde assistir" vêm da **JustWatch** (via TMDB), e o crédito aparece na página do filme,
 > como o TMDB exige. O Cine Leandro não exibe filmes: ele mostra onde assisti-los legalmente.
 
+### 🍿 Sessão Grátis
+
+Filmes completos e gratuitos de várias plataformas num só lugar: **YouTube** (canais verificados) e
+**Internet Archive** tocam dentro do site; **Pluto TV** e **Tela Brasil** abrem na própria plataforma.
+
+- A seleção escolhida a dedo fica em `frontend/src/sessao/` e só tem filmes que podem ser exibidos legalmente.
+- Os filmes novos chegam sozinhos a cada 6 horas: no Docker, pelo serviço `atualizador`; no `npm run dev`,
+  por um plugin do Vite. As fontes estão em `frontend/ferramentas/fontes.js`.
+- A Pluto TV usa o `TMDB_TOKEN`. Para o YouTube, crie uma chave da *YouTube Data API v3* e preencha
+  `YOUTUBE_API_KEY` no `backend/.env` (opcional).
+
 ### 📬 Avisos de estreia
 
 ```bash

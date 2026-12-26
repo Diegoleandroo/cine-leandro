@@ -40,3 +40,13 @@ desktop.ini
 # ---------------------------------------------------------------- prints originais
 # (pesados; o README usa as versões .jpg otimizadas da mesma pasta)
 docs/imagens/*.png
+
+# ---------------------------------------------------------------- vídeos e gravações de tela
+# (pesados demais para o repositório; o vídeo vai direto para o LinkedIn)
+*.mp4
+*.mov
+*.webm
+*.mkv
+
+# Catálogo baixado pelo atualizador da Sessão Grátis (é refeito sozinho)
+frontend/.catalogo/

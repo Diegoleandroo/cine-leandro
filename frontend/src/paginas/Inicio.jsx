@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { api } from "../api.js";
 import { sequencia, surgir } from "../animacoes.js";
+import { useReconexoes } from "../conexao.js";
 import { useSessao } from "../contextos/Sessao.jsx";
 import { ErroDaApi, Pagina, Segmentado, useDados } from "../componentes/Basicos.jsx";
 import { GradeDeFilmes } from "../componentes/Filmes.jsx";
@@ -16,6 +17,8 @@ export function useListaDeFilmes(caminhoBase, lista, genero) {
   const [total, setTotal] = useState(1);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+  const [tentativa, setTentativa] = useState(0);
+  const reconexoes = useReconexoes();
   const { prefs } = useSessao();
 
   useEffect(() => {
@@ -39,9 +42,9 @@ export function useListaDeFilmes(caminhoBase, lista, genero) {
       .catch((e) => vivo && setErro(e))
       .finally(() => vivo && setCarregando(false));
     return () => (vivo = false);
-  }, [caminhoBase, lista, genero, pagina, prefs.idioma]);
+  }, [caminhoBase, lista, genero, pagina, prefs.idioma, tentativa, reconexoes]);
 
-  return { filmes, carregando, erro, temMais: pagina < total, carregarMais: () => setPagina((n) => n + 1) };
+  return { filmes, carregando, erro, temMais: !erro && pagina < total, carregarMais: () => setPagina((n) => n + 1), tentarDeNovo: () => setTentativa((n) => n + 1) };
 }
 
 export function FiltroGeneros({ valor, aoMudar }) {
@@ -64,7 +67,7 @@ export default function Inicio() {
   const { t } = useSessao();
   const [lista, setLista] = useState("EM_CARTAZ");
   const [genero, setGenero] = useState("");
-  const { filmes, carregando, erro, temMais, carregarMais } = useListaDeFilmes("/filmes", lista, genero);
+  const { filmes, carregando, erro, temMais, carregarMais, tentarDeNovo } = useListaDeFilmes("/filmes", lista, genero);
 
   return (
     <Pagina titulo={t("menu.inicio")} className="larga">
@@ -84,8 +87,8 @@ export default function Inicio() {
           />
           <FiltroGeneros valor={genero} aoMudar={setGenero} />
         </div>
-        <ErroDaApi erro={erro} />
-        <GradeDeFilmes filmes={filmes} carregando={carregando} />
+        <ErroDaApi erro={erro} aoTentar={tentarDeNovo} />
+        {!(erro && !filmes.length) && <GradeDeFilmes filmes={filmes} carregando={carregando} />}
         {temMais && !carregando && (
           <div className="centro">
             <motion.button className="botao secundario" onClick={carregarMais} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
